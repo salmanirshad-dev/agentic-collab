@@ -1,3 +1,4 @@
+import { burstLimit, clientAddress, readJson } from './http.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
@@ -25,6 +26,7 @@ type Rpc = (
   params: Params,
 ) => Promise<{ error?: string; workspace?: string; members?: string[]; agent?: string }>
 export function workspaceHandler(rpc: Rpc) {
+  const allow = burstLimit(120)
   return async (req: IncomingMessage & { body?: unknown }, res: ServerResponse) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('Content-Type', 'application/json')
@@ -32,28 +34,10 @@ export function workspaceHandler(rpc: Rpc) {
       res.writeHead(status).end(JSON.stringify(value))
     }
     if (req.method !== 'POST') return reply(405, { error: 'post_only' })
-    if (
-      req.headers.origin !== undefined ||
-      req.headers['content-type']?.split(';')[0] !== 'application/json'
-    )
-      return reply(403, { error: 'invalid_request' })
-    let body = req.body
-    if (body === undefined) {
-      let raw = ''
-      req.setEncoding('utf8')
-      for await (const chunk of req) {
-        raw += chunk
-        if (raw.length > 2048) return reply(413, { error: 'too_large' })
-      }
-      body = raw
-    }
-    if (typeof body === 'string') {
-      try {
-        body = JSON.parse(body)
-      } catch {
-        return reply(400, { error: 'invalid_request' })
-      }
-    }
+    if (req.headers.origin !== undefined) return reply(403, { error: 'invalid_request' })
+    if (!allow(req,res)) return
+    const body = await readJson(req,res,2048)
+    if (!body) return
     const parsed = input.safeParse(body)
     if (!parsed.success) return reply(400, { error: 'invalid_request' })
     const data = parsed.data,
@@ -65,9 +49,7 @@ export function workspaceHandler(rpc: Rpc) {
     const invite =
       op === 'invite' || op === 'init' ? 'AC-' + randomBytes(18).toString('base64url') : undefined
     const code = op === 'join' ? data.code : invite
-    const ip = process.env.VERCEL
-      ? String(req.headers['x-vercel-forwarded-for'] ?? req.headers['x-real-ip'] ?? 'unknown')
-      : req.socket.remoteAddress
+    const ip = clientAddress(req)
     try {
       const result = await rpc({
         op,
@@ -76,7 +58,7 @@ export function workspaceHandler(rpc: Rpc) {
         project_title: op === 'init' ? data.title : null,
         invite_hash: code ? digest(code) : null,
         admin_hash: admin ? digest(admin) : null,
-        client_bucket: digest(ip ?? 'local'),
+        client_bucket: digest(ip),
       })
       if (result.error)
         return reply(

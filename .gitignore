@@ -5,3 +5,15 @@ node_modules/
 .DS_Store
 
 /public/agentic-collab-*.tgz
+
+# Local credentials and generated workspace state
+.agents/
+.agentic-collab/
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+supabase/.temp/
+supabase/.branches/

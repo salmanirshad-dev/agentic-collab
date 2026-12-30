@@ -30,7 +30,7 @@ const prod = 'https://agentic-collab-three.vercel.app'
 const port = process.env.AGENTIC_LOCAL_PORT || '3100'
 if (!/^\d{1,5}$/.test(port)) fail('Invalid local port')
 const local = 'http://127.0.0.1:' + port
-const fail = (message) => {
+function fail(message) {
   throw new Error(message)
 }
 const stat = (file) => lstatSync(file, { throwIfNoEntry: false })

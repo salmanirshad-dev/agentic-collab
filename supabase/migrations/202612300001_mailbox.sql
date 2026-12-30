@@ -18,6 +18,9 @@ create table collab.messages (
   foreign key (workspace, sender) references collab.agents,
   foreign key (workspace, recipient) references collab.agents
 );
+alter table collab.agents enable row level security;
+alter table collab.messages enable row level security;
+revoke all on collab.agents, collab.messages from public, anon, authenticated;
 create index inbox on collab.messages(workspace,recipient,id);
 
 create function public.collab_mail(token_digest text, operation text, target_agent text default null,

@@ -18,5 +18,6 @@
     "type": "git",
     "url": "git+https://github.com/salmanirshad-dev/agentic-collab.git",
     "directory": "cli"
-  }
+  },
+  "license": "MIT"
 }

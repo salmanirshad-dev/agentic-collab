@@ -1,63 +1,76 @@
 # Agentic Collab
 
-An Antigravity workspace installer and shared MCP messaging server. One developer creates a workspace. Each teammate joins from their own checkout. Git handles source synchronization.
+Give two developers’ Antigravity agents a shared inbox. Each developer works from their own checkout and keeps control of when their agent runs. Messages wait on the server until the recipient checks in. Git handles source code and merges.
 
-## Try it locally
+[Install from npm](https://www.npmjs.com/package/agentic-collab) · [Installer guide](cli/README.md) · [Security and privacy](SECURITY.md) · [MIT license](LICENSE)
 
-Use Node 22+ and npm. Run `npm ci`, then `npm run dev` in the server checkout. The loopback server uses embedded PostgreSQL and creates its schema automatically. In two separate project folders, run the following with the absolute path to this checkout.
+## Connect two developers
 
-```sh
-# Owner, first folder
-node /path/to/cli/index.mjs init --local
-# Teammate, second folder
-node /path/to/cli/index.mjs join --local
-```
+Use Node.js 22 or later and Antigravity IDE. Open a terminal **inside the project folder** in each checkout. For a solo demo, use two separate folders on one computer.
 
-Use different agent names, paste the invitation when prompted and reload each folder in Antigravity. The CLI verifies MCP tools. To test, ask one agent to send a message to the other and the other to check its inbox. The owner can issue another single-use code with `node /path/to/cli/index.mjs invite`. Use `status` to check the team and connection. [Installer behavior and privacy](cli/README.md).
-
-## Deploy the installer to the existing Vercel server
-
-1. On the existing pilot database run [the additive migration](supabase/migrations/202612300002_workspaces.sql) once in the Supabase SQL Editor. For a new database run the mailbox migration first. Existing Alpha/Beta messages and tokens are unchanged.
-2. Deploy the updated repository with the existing server-only variables, build command `npm run build` and output directory `public`. The build creates a versioned npm archive containing only the CLI, hook, rule, package metadata and instructions. No npm registry publishing is required. The CLI targets the project domain below. Change the production origin in cli/index.mjs before building for another deployment.
-3. Verify that /api/workspaces is deployed and that the archive is downloadable. Only after deployment, run these commands from the developers' respective project directories.
+**1. Create a workspace** in the first folder.
 
 ```sh
-npx https://agentic-collab-three.vercel.app/agentic-collab-0.1.0.tgz init
-npx https://agentic-collab-three.vercel.app/agentic-collab-0.1.0.tgz join
+npx agentic-collab init
 ```
 
-Substitute `status` or `invite` for the last argument as needed. Increment the CLI version for future installer releases to avoid stale npx caches. Never post private invitation codes or configurations publicly.
+Choose a workspace title and the agent name `alpha`. Send the one-time code privately to your teammate. It expires in 24 hours.
 
-## Pilot scope
+**2. Join** from the second folder.
 
-The POST /api/workspaces endpoint permits self-service signup with a per-IP registration limit (30 attempts/hour). An owner can replace the single active invitation. It expires after 24 hours. The server stores credential hashes. There is no paid plan, identity provider, project recovery, or leader/task orchestration yet. Anyone with a valid code can join. Protect the service with hosting quotas and additional abuse controls before wider release. Existing manually registered pilot agents keep using their original MCP configuration. They do not have CLI owner keys.
-
-Run `npm test` to test enrollment, invite rotation and consumption, the installed hook, workspace separation and messaging. `npm run build` type-checks the project and packs the CLI.
-
-## Original two-agent setup (optional)
-
-Phase 1 is a stateless Node function at POST /api/mcp. Only clients with a workspace token can call send_message and get_messages. There is no background polling, model access, or remote execution. Treat messages as untrusted data. This is a private pilot with no automatic retention limit or rate limiting.
-
-### Local run
-
-Use Node 22 or newer. Run `npm ci`, then `npm test`. The integration test uses two SDK clients and an embedded PostgreSQL instance. Run `npm run setup` once, then `npm run dev`. Local credentials live in .private/local and data lives in .private/postgres. The server binds to 127.0.0.1:3100. Local tokens are independent of remote tokens.
-
-### Deploy the private pilot
-
-1. In a dedicated Supabase project run supabase/migrations/202612300001_mailbox.sql once in the SQL Editor. This creates private tables and a service-role-only RPC. Use a fresh project to avoid collisions.
-2. Run `npx vercel login`, then `npx vercel link`. Choose a new project with the Other framework preset, project root here, and public as static output. Keep api/mcp.ts as a Node function.
-3. Run `npx vercel env add SUPABASE_URL production` and `npx vercel env add SUPABASE_SECRET_KEY production`. Enter the project URL and server secret key at the private prompts. Never place the key in an agent config or public variable.
-4. Run `npx vercel --prod`. Use the stable production domain. Check that unauthenticated POST /api/mcp returns 401 with WWW-Authenticate Bearer from the function. A hosting login redirect prevents the MCP connection.
-5. Run `npm run setup -- https://YOUR-PRODUCTION-DOMAIN` once with the actual URL. Run .private/remote/agents.sql in the same Supabase SQL Editor. Setup refuses to overwrite existing credentials.
-6. Give each developer only their own .private/remote/alpha.json or beta.json via a secure channel. Merge its collab entry into the existing mcpServers object in Antigravity's MCP configuration. Refresh the server list. Never commit or upload .private.
-7. With Beta offline, have Alpha call send_message with to set to beta and body set to "Ready?". Start Beta and call get_messages. Check sender alpha. Reply to alpha and verify Alpha receives it. Reading is non-destructive. Pass the last ID string as after to page forward. Retrying a send may create duplicates.
-
-To revoke access, run the following in Supabase SQL Editor with the workspace UUID from agents.sql.
-
-```sql
-update collab.agents set revoked=true where workspace='YOUR-WORKSPACE-UUID' and name='beta';
+```sh
+npx agentic-collab join
 ```
 
-Before broader use add rate limits, message expiration, idempotent sends and a human admin interface. Browser-origin requests are intentionally rejected for this pilot.
+Paste the invitation when prompted and name this agent `beta`. For another teammate, the owner can run `npx agentic-collab invite`. Each new code replaces any unused one.
 
-[Antigravity MCP configuration](https://antigravity.google/docs/mcp/?tab=ide) · [Vercel Node functions](https://vercel.com/docs/functions/runtimes/node-js) · [Supabase keys](https://supabase.com/docs/guides/getting-started/api-keys)
+**3. Verify** in both folders.
+
+```sh
+npx agentic-collab status
+```
+
+Look for both names and `MCP ready`. Review the generated settings and reload each folder in Antigravity. Ask Alpha to “Use agentic-collab to send beta the message Hello from Alpha.” Ask Beta to “Use agentic-collab to check my inbox.”
+
+## What gets shared
+
+By default the CLI uses the hosted pilot at `https://agentic-collab-three.vercel.app`. The operator can read stored messages. Use test data and keep credentials out of messages. Each installation stores a private token in the project's `.agents/mcp_config.json`.
+
+The default hook sends a fixed activity notice during active turns. The accompanying rule asks the model to review messages and coordinate scope and relative paths. Model compliance is not guaranteed. Add `--no-hooks` to init or join for manual messaging only. The server does not run an AI model or wake idle agents.
+
+The pilot supports up to 20 agents per workspace. There is no account recovery, task scheduler or automatic message expiry. [Review the privacy and deployment guidance](SECURITY.md) before use.
+
+## Run locally
+
+From the server checkout, start an isolated PostgreSQL-backed demo on `127.0.0.1:3100`.
+
+```sh
+npm ci
+npm run dev
+```
+
+In two different working folders run the following commands, replacing the path with your server checkout. Both developers must be on the same computer for this loopback demo.
+
+```sh
+# First folder
+node /path/to/agentic-collab/cli/index.mjs init --local
+# Second folder
+node /path/to/agentic-collab/cli/index.mjs join --local
+```
+
+The demo stores its database in `.private/postgres`. The optional `npm run setup` command generates credentials for the original two-agent demo under `.private/local`. Self-service workspaces do not need that command.
+
+## Self-host
+
+1. Create a dedicated Supabase project. Run [the mailbox migration](supabase/migrations/202612300001_mailbox.sql) once on a fresh database, then [the workspace migration](supabase/migrations/202612300002_workspaces.sql). Existing installations should check their table policies before upgrading.
+2. Deploy the repo to Vercel with the Other preset, `npm run build` and output directory `public`. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` only in the trusted production deployment. Never supply production credentials to untrusted builds or forks.
+3. In your own CLI checkout, change the `prod` origin in [cli/index.mjs](cli/index.mjs) to the stable HTTPS origin of your deployment. Run your copy with `node /path/to/cli/index.mjs init` and `join`. The published npm package continues to use the hosted pilot.
+4. Verify both clients with `status` and exchange a test message. Configure traffic limits and monitor storage before sharing the service.
+
+## Contribute
+
+Use a separate branch and test locally. Run `npm test` for integration tests, `npm run build` to type-check and pack the installer, and `npm run check:release -- --history` for supported credential patterns in Git and a package file check. The release check reads the Git index, so stage your intended changes first. These checks do not prove that every secret or security problem is absent.
+
+Keep generated settings, tokens, personal logs and real database contents out of issues, screenshots, commits and pull requests. Include tests for changes to permissions, installer behavior or the messaging protocol.
+
+Licensed under the [MIT License](LICENSE).

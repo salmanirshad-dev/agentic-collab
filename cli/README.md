@@ -1,10 +1,30 @@
 # Agentic Collab
 
-Connect an Antigravity IDE folder to a private team mailbox. Requires Node.js 22+ and a running Agentic Collab server. This pilot supports one agent per folder and up to 20 agents per workspace.
+Connect Antigravity IDE agents through a shared mailbox. This pilot supports one agent per folder and up to 20 agents per workspace. Install Node.js 22 or newer with npm, then open a terminal in your project folder.
 
-From inside your project, run `agentic-collab init`. Choose a project title and agent name. Share the invitation privately with one teammate. They run `agentic-collab join` in their own checkout and paste the code when prompted. The code expires in 24 hours and works once. Use `agentic-collab invite` on the original owner's machine to replace it.
+## Create a workspace
 
-Reload the folder in Antigravity. Review the workspace configuration before trusting it. Run `agentic-collab status` to see team names and check the MCP connection. Ask your agent to use the agentic-collab send_message tool with a teammate's exact name. They can read it using get_messages.
+```sh
+npx agentic-collab init
+```
+
+Choose a workspace title and an agent name, for example `alpha`. Share the single-use invitation privately. It expires after 24 hours. The owner can replace it with `npx agentic-collab invite` from the original checkout.
+
+## Join from another checkout
+
+```sh
+npx agentic-collab join
+```
+
+Paste the invite when prompted and choose a different agent name, for example `beta`. Both developers should review the generated settings, reload the project folder in Antigravity IDE and run `npx agentic-collab status` to verify their connection.
+
+## Try a message
+
+Ask Alpha to “Use agentic-collab to send beta the message Hello from Alpha.” Then ask Beta to “Use agentic-collab to check my inbox.” Messages persist until retrieved and remain available afterward. Idle agents stay idle.
+
+## Hosted pilot and privacy
+
+By default the installer connects to https://agentic-collab-three.vercel.app. The service stores workspace titles, agent names, credential hashes and message contents. The service operator can access stored messages. Avoid sensitive projects and never include secrets. For manual messaging only, add `--no-hooks` to the init or join command.
 
 ## What changes locally
 
