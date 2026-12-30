@@ -1,0 +1,22 @@
+{
+  "name": "agentic-collab",
+  "version": "0.1.0",
+  "description": "Set up Agentic Collab messaging in an Antigravity workspace",
+  "type": "module",
+  "bin": {
+    "agentic-collab": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "hook.mjs",
+    "rule.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/salmanirshad-dev/agentic-collab.git",
+    "directory": "cli"
+  }
+}

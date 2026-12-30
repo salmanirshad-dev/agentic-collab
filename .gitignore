@@ -3,3 +3,5 @@ node_modules/
 .env*
 .private/
 .DS_Store
+
+/public/agentic-collab-*.tgz

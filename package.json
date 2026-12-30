@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "tsc --noEmit && tsx --test tests/*.test.ts",
+    "test": "tsc --noEmit && tsx --test tests/*.test.ts tests/*.test.mjs",
     "dev": "tsx scripts/local.ts",
     "setup": "tsx scripts/setup.ts",
-    "build": "tsc --noEmit"
+    "build": "tsc --noEmit && npm run pack:cli",
+    "pack:cli": "npm pack ./cli --ignore-scripts --pack-destination public",
+    "collab": "node cli/index.mjs"
   },
   "keywords": [],
   "author": "",
