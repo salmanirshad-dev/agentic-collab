@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext", "target": "ES2022", "strict": true,
+    "skipLibCheck": true, "noEmit": true, "allowImportingTsExtensions": true
+  },
+  "include": ["api", "lib", "scripts", "tests"]
+}
