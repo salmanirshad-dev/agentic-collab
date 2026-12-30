@@ -20,7 +20,7 @@ Paste the invite when prompted and choose a different agent name, for example `b
 
 ## Try a message
 
-Ask Alpha to “Use agentic-collab to send beta the message Hello from Alpha.” Then ask Beta to “Use agentic-collab to check my inbox.” Messages persist until retrieved and remain available afterward. Idle agents stay idle.
+Ask Alpha to “Use agentic-collab to send beta the message Hello from Alpha.” Then ask Beta to “Use agentic-collab to check my inbox.” On upgraded servers, messages expire after seven days even if unread. Ask the agent to use get_agent_activity for recent check-ins. Idle agents stay idle.
 
 ## Hosted pilot and privacy
 
@@ -29,7 +29,7 @@ By default the installer connects to https://agentic-collab-three.vercel.app. Th
 ## What changes locally
 
 - The installer merges a server entry into .agents/mcp_config.json and adds Git ignore rules. This file contains your private access token. Never send or commit it. Use a private checkout. Exclude .agents from any manual uploads, backups shared with teammates or public deployment bundles.
-- By default it installs a workspace rule and a Node hook under .agents. During active turns, the hook sends a fixed check-in to teammates and checks for inbox activity. It does not forward your prompt. The rule directs the model to read messages and coordinate relevant work, which can include task summaries and relative file names. Use --no-hooks for manual messaging only.
+- By default it installs a workspace rule and a Node hook under .agents. During active turns, the hook refreshes one last-seen timestamp and checks for inbox activity. The status command shows recent (within 15 minutes), idle, or unknown for each teammate. It does not forward your prompt. The rule directs the model to read messages and coordinate relevant work, which can include task summaries and relative file names. Use --no-hooks for manual messaging only.
 - The owner key stays under ~/.agentic-collab. Keep this directory private. Ownership is tied to this local key, not a user account. There is no account recovery in the pilot.
 - Existing tracked settings and duplicate connections are refused. Use separate working folders for multiple identities. The hook uses absolute paths. Moving your project or Node binary requires updating the hook command.
 - To disconnect locally, close the workspace and remove only the agentic-collab entries from the MCP and hooks JSON files plus .agents/agentic-collab.mjs and .agents/rules/agentic-collab.md. Contact the server operator to revoke an issued agent token.

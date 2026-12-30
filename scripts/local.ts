@@ -6,6 +6,10 @@ import { database } from './database.js'
 const seed = '.private/local/agents.sql'
 const { db, mail, workspace } = await database('.private/postgres')
 if (existsSync(seed)) await db.exec(readFileSync(seed, 'utf8'))
+// Startup cleanup runs in the migration. No background process when the demo is off.
+setInterval(() => {
+  db.query('select collab.purge_expired_messages()').catch(() => console.error('Daily message cleanup failed'))
+}, 24 * 60 * 60 * 1000).unref()
 const enroll = workspaceHandler(workspace)
 const mcp = handler(mail)
 createServer((req, res) => {

@@ -16,6 +16,8 @@ export async function database(path?: string) {
     return query.rows[0].response
   }
   await db.exec(readFileSync('supabase/migrations/202612300002_workspaces.sql', 'utf8'))
+  await db.exec("set collab.local_timer='on'")
+  await db.exec(readFileSync('supabase/migrations/202612300003_retention_activity.sql', 'utf8'))
   const workspace = async (args: Record<string, string | null>) => {
     const keys = [
       'op',

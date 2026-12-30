@@ -44,12 +44,15 @@ test('Two MCP clients exchange persistent messages across sessions',async t=>{
   assert.equal((await fetch(url,{method:'POST'})).status,401)
   await assert.rejects(connect(randomBytes(32).toString('base64url')),{code:401})
   const a=await connect(alpha)
-  assert.deepEqual((await a.listTools()).tools.map(x=>x.name).sort(),['get_messages','send_message'])
+  assert.deepEqual((await a.listTools()).tools.map(x=>x.name).sort(),['get_agent_activity','get_messages','send_message'])
   await (await connect(beta)).close()
   const {id}=await call(a,'send_message',{to:'beta',body:'Ready?'})
   assert.deepEqual((await call(a,'get_messages')).messages,[])
   const outsider=await connect(other)
   assert.deepEqual((await call(outsider,'get_messages')).messages,[])
+  assert.deepEqual((await call(outsider,'get_agent_activity')).activity,[
+    {name:'beta',last_seen_at:null,status:'unknown'}
+  ])
   assert.equal((await outsider.callTool({name:'send_message',arguments:{to:'alpha',body:'hello'}})).isError,true)
   const b=await connect(beta)
   const inbox=await call(b,'get_messages')

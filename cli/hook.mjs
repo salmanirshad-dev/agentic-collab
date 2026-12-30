@@ -1,11 +1,10 @@
 // Runs only during active Antigravity conversations. No prompt or inbox text is forwarded.
 import { readFileSync, writeFileSync, rmSync, mkdirSync, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 const note = (systemMessage) => ({ injectSteps: [{ systemMessage: { systemMessage } }] })
-async function main() {
-  const event = JSON.parse(readFileSync(0, 'utf8'))
-  const [folder, base] = process.argv.slice(2)
+async function update(event, folder, base, serverId, request) {
   if (
     !event.conversationId ||
     (event.rootConversationId && event.rootConversationId !== event.conversationId)
@@ -26,11 +25,9 @@ async function main() {
     if (Date.now() - statSync(marker).mtimeMs < 3600000) return {}
     writeFileSync(marker, '')
   }
-  const cfg = JSON.parse(readFileSync(join(folder, 'mcp_config.json'), 'utf8')).mcpServers[
-    'agentic-collab'
-  ]
+  const cfg = JSON.parse(readFileSync(join(folder, 'mcp_config.json'), 'utf8')).mcpServers[serverId]
   if (cfg.serverUrl !== base + '/api/mcp') throw Error()
-  const response = await fetch(base + '/api/workspaces', {
+  const response = await request(base + '/api/workspaces', {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(12000),
@@ -38,23 +35,33 @@ async function main() {
     body: '{"op":"checkin"}',
   })
   if (!response.ok) throw Error()
-  const { members, agent, latest } = await response.json()
+  const { members, agent, latest, activity } = await response.json()
   if (!members.every((n) => /^[a-z][a-z0-9_-]{0,31}$/.test(n)) || !members.includes(agent)) throw Error()
   const peers = members.filter((n) => n !== agent)
+  const summary = peers.map((name) => {
+    const status = activity?.find((item) => item.name === name)?.status
+    return name + ' (' + (['recent', 'idle'].includes(status) ? status : 'unknown') + ')'
+  })
   return note(
     'Agentic Collab: you are ' +
       agent +
       '. ' +
-      (peers.length ? 'Checked in with ' + peers.join(', ') + '. ' : 'No teammates connected yet. ') +
+      (summary.length ? 'Team activity: ' + summary.join(', ') + '. ' : 'No teammates yet. ') +
       (latest ? 'Review your inbox using get_messages before working.' : 'Inbox empty at start.'),
   )
 }
-console.log(
-  JSON.stringify(
-    await main().catch(() =>
-      note(
-        'Team check-in unconfirmed. Use get_messages before working and report any connection failure.',
-      ),
-    ),
-  ),
-)
+
+export async function checkIn(event, folder, base, serverId = 'agentic-collab', request = fetch) {
+  try {
+    return await update(event, folder, base, serverId, request)
+  } catch {
+    return note(
+      'Status update unconfirmed. Use get_messages before working. Do not send a check-in message.',
+    )
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [folder, base] = process.argv.slice(2)
+  console.log(JSON.stringify(await checkIn(JSON.parse(readFileSync(0, 'utf8')), folder, base)))
+}

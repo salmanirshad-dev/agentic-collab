@@ -17,7 +17,7 @@ const help = `Agentic Collab • Antigravity IDE
 Run in the project folder. Omit CODE to keep it out of shell history.
 Use --local for the development server at 127.0.0.1:3100.
 Use --no-hooks during setup to install just the MCP connection.
-Default setup sends a fixed check-in to teammates per active turn.`
+Default setup refreshes your last-seen timestamp during active turns.`
 const root = process.cwd()
 const folder = join(root, '.agents')
 const config = join(folder, 'mcp_config.json')
@@ -146,6 +146,9 @@ function show(data) {
   console.log(
     'Workspace: ' + data.workspace + '   Agent: ' + data.agent + '   Team: ' + data.members.join(', '),
   )
+  for (const member of data.activity ?? []) {
+    console.log('  '+member.name+'  '+member.status+'  '+(member.last_seen_at ?? 'No check-in yet'))
+  }
 }
 function printInvite(code) {
   console.log('Single-use invite (24 hours). Share privately: ' + code)
@@ -263,7 +266,7 @@ async function main() {
   show(data)
   if (data.invite) printInvite(data.invite)
   console.log(
-    'Reload this folder in Antigravity IDE.' + (withHooks ? ' Check-ins enabled for active turns.' : ''),
+    'Reload this folder in Antigravity IDE.' + (withHooks ? ' Status updates enabled for active turns.' : ''),
   )
   try {
     await verify(base, data.token)

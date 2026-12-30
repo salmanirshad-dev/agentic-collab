@@ -90,7 +90,10 @@ test('Packaged installer enrolls two agents, rotates invites and checks in', asy
   child.stdin!.end(
     JSON.stringify({ conversationId: 'test', hookEventName: 'PreInvocation', lastUserInput: 'PRIVATE' }),
   )
-  assert.match(await hookOutput, /Checked in with bob/)
+  assert.match(await hookOutput, /Team activity: bob .*unknown/)
+  const status = await command(b, 'status')
+  assert.match(status, /alice  recent/)
+  assert.match(status, /bob  unknown/)
   const response = await fetch(base + '/api/mcp', {
     method: 'POST',
     headers: {
@@ -106,9 +109,7 @@ test('Packaged installer enrolls two agents, rotates invites and checks in', asy
     }),
   })
   const messages = JSON.parse((await response.json()).result.content[0].text).messages
-  assert.equal(messages.length, 1)
-  assert.equal(messages[0].sender, 'alice')
-  assert.doesNotMatch(messages[0].body, /PRIVATE/)
+  assert.deepEqual(messages, [])
 })
 
 test('Enrollment respects expiry, ownership, revocation and registration limits', async (t) => {

@@ -5,8 +5,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { z } from 'zod'
 
-export type Mail = (token: string, op: 'identity'|'send'|'read', to?: string, body?: string, after?: string) =>
-  Promise<{agent?: string, error?: string, id?: string, messages?: unknown[]}|null>
+export type Mail = (token: string, op: 'identity'|'send'|'read'|'activity', to?: string, body?: string, after?: string) =>
+  Promise<{agent?: string, error?: string, id?: string, messages?: unknown[], activity?: unknown[]}|null>
 
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 
@@ -46,9 +46,13 @@ export function handler(mail: Mail) {
         inputSchema:{to:z.string().trim().min(1).max(64),body:z.string().trim().min(1).max(4000)}
       },({to,body}) => result(mail(token,'send',to,body)))
       server.registerTool('get_messages',{
-        description:'Read up to 50 incoming messages oldest first. Use the last id as after for the next page. Reading keeps messages.',
+        description:'Read up to 50 incoming messages oldest first. Use the last id as after for the next page. Messages expire after seven days even if unread.',
         inputSchema:{after:z.string().regex(/^(0|[1-9][0-9]{0,18})$/).refine(v=>BigInt(v)<=9223372036854775807n).optional()}
       },({after}) => result(mail(token,'read',undefined,undefined,after)))
+      server.registerTool('get_agent_activity',{
+        description:'List workspace agents and their last check-in. Recent means within 15 minutes. Idle or unknown does not prove an agent is offline.',
+        inputSchema:{}
+      },() => result(mail(token,'activity')))
       const transport = new StreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true})
       res.once('close',()=>{ void server.close() })
       await server.connect(transport)
